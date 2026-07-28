@@ -1,0 +1,28 @@
+# Portfolio Toolkit Configuration
+# Copy this to portfolio.yaml and edit with your own holdings.
+
+portfolio:
+  name: "My Portfolio"
+  holdings:
+    - AAPL
+    - MSFT
+    - GOOGL
+    # Add your stocks here (15-20 recommended)
+
+timing_model:
+  exit_conditions:
+    - "SPY < 200-day SMA"
+    - "VIX > 20"
+  reentry_condition: "SPY > 200-day SMA OR VIX < 20"
+  cash_holding: "BIL"  # or "CASH" for 0% return
+
+rebalancing:
+  frequency: "quarterly"  # or "monthly", "annual"
+  weight: "equal"
+
+backtest:
+  start_date: "2016-01-01"
+
+data:
+  price_source: "eodhd"  # or "yfinance"
+  cache_directory: "~/.hermes/cache/eodhd_prices"  # path to CSV price cache

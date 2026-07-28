@@ -1,0 +1,53 @@
+name: Daily Signal Check
+
+on:
+  schedule:
+    # Run at 6:30 AM ET on weekdays (market days)
+    - cron: '30 10 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  signal-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+
+      - name: Set up Python
+        uses: actions/setup-python@f677139bbe7f9c59b41e40162b753c062f5d49a3 # v5.2.0
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run signal checker
+        id: signal
+        continue-on-error: true
+        run: python -m tools.signal_checker --alert
+
+      - name: Create issue on signal change
+        if: steps.signal.outcome == 'failure'
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
+        with:
+          script: |
+            const fs = require('fs');
+            let body = '## Market Signal Changed\n\n';
+            try {
+              const state = JSON.parse(fs.readFileSync('data/.last_state.json', 'utf8'));
+              body += `**Signal:** ${state.signal}\n`;
+              body += `**SPY:** ${state.spy_price} (SMA200: ${state.spy_sma200})\n`;
+              body += `**VIX:** ${state.vix}\n`;
+              body += `**Exit Triggered:** ${state.exit_triggered}\n`;
+            } catch (e) {
+              body += 'Could not read signal state file.\n';
+            }
+            body += `\n_Run at: ${new Date().toISOString()}_`;
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Signal Alert: Market Signal Changed`,
+              body: body,
+              labels: ['signal-alert'],
+            });
